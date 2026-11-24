@@ -1,7 +1,7 @@
 type DataErrorCode =
     | 'invalidCount'
     | 'noRows'
-    | 'invalidTime'
+    | 'invalidStep'
     | 'invalidFailures'
     | 'timesNotIncreasing'
     | 'failuresExceedCount'

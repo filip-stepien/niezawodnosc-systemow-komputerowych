@@ -1,6 +1,7 @@
 import { DataError } from './errors'
-import type { FailureTableValues } from './form-values'
+import { activeRows, type FailureTableValues } from './form-values'
 import type { FailureTable } from './reliability'
+import { rowTime } from './row-time'
 
 const integerPattern = /^\d+$/
 const decimalPattern = /^\d+([.,]\d+)?$/
@@ -17,17 +18,9 @@ function parseDecimal(text: string): number | undefined {
     return decimalPattern.test(trimmed) ? Number(trimmed.replace(decimalComma, decimalPoint)) : undefined
 }
 
-function parseRequired(
-    text: string,
-    parse: (text: string) => number | undefined,
-    code: 'invalidTime' | 'invalidFailures',
-    row: number,
-): number {
-    const value = parse(text)
-    if (value === undefined) {
-        throw new DataError(code, row)
-    }
-    return value
+function parsePositiveDecimal(text: string): number | undefined {
+    const value = parseDecimal(text)
+    return value !== undefined && value > 0 ? value : undefined
 }
 
 function parseFailureTable(values: FailureTableValues): FailureTable {
@@ -35,12 +28,22 @@ function parseFailureTable(values: FailureTableValues): FailureTable {
     if (initialCount === undefined) {
         throw new DataError('invalidCount')
     }
-    const table: FailureTable = { initialCount, times: [], failures: [] }
-    values.rows.forEach((row, index) => {
-        table.times.push(parseRequired(row.time, parseDecimal, 'invalidTime', index))
-        table.failures.push(parseRequired(row.failures, parseInteger, 'invalidFailures', index))
-    })
-    return table
+    const timeStep = parsePositiveDecimal(values.timeStep)
+    if (timeStep === undefined) {
+        throw new DataError('invalidStep')
+    }
+    const rows = activeRows(values)
+    return {
+        initialCount,
+        times: rows.map((_, index) => rowTime(timeStep, index)),
+        failures: rows.map((row, index) => {
+            const failures = parseInteger(row.failures)
+            if (failures === undefined) {
+                throw new DataError('invalidFailures', index)
+            }
+            return failures
+        }),
+    }
 }
 
-export { parseFailureTable }
+export { parseFailureTable, parsePositiveDecimal }

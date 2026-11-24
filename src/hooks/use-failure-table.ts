@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import {
     exampleValues,
+    withExample,
     withNewRow,
     withoutRow,
-    withRowValue,
+    withRowFailures,
+    withRowRemoving,
     type FailureTableValues,
-    type RowField,
 } from '@/lib/form-values'
 import { parseFailureTable } from '@/lib/parsing'
 import { computeIndicators, type Indicators } from '@/lib/reliability'
@@ -35,10 +36,12 @@ function useFailureTable() {
         values,
         outcome,
         setInitialCount: (value: string) => edit((current) => ({ ...current, initialCount: value })),
-        updateRow: (id: number, field: RowField, value: string) => edit((current) => withRowValue(current, id, field, value)),
+        setTimeStep: (value: string) => edit((current) => ({ ...current, timeStep: value })),
+        updateRow: (id: number, failures: string) => edit((current) => withRowFailures(current, id, failures)),
         addRow: () => edit(withNewRow),
-        removeRow: (id: number) => edit((current) => withoutRow(current, id)),
-        loadExample: () => edit(exampleValues),
+        removeRow: (id: number) => edit((current) => withRowRemoving(current, id)),
+        finishRowRemoval: (id: number) => setValues((current) => withoutRow(current, id)),
+        loadExample: () => edit(withExample),
         compute: () => setOutcome(computeOutcome(values)),
     }
 }

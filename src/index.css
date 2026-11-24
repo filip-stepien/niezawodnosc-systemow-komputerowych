@@ -6,6 +6,22 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --animate-row-remove: row-remove 500ms ease-out forwards;
+    @keyframes row-remove {
+        0% {
+            background-color: transparent;
+        }
+        20% {
+            background-color: color-mix(in oklch, var(--foreground) 8%, transparent);
+            opacity: 1;
+        }
+        60%,
+        100% {
+            background-color: color-mix(in oklch, var(--foreground) 8%, transparent);
+            border-color: transparent;
+            opacity: 0;
+        }
+    }
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -72,6 +88,7 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
+    --chart-bar: #2a78d6;
     --radius: 0.625rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
@@ -107,6 +124,7 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
+    --chart-bar: #3987e5;
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -132,6 +150,66 @@
     cursor: pointer;
     }
 }
+/* After the row fades out, its cells collapse so the rows below slide up instead of jumping. */
+.row-removing > td {
+    animation: row-cell-collapse 200ms ease-in-out 300ms forwards;
+}
+
+.row-removing > td > .row-cell {
+    overflow: hidden;
+    animation: row-content-collapse 200ms ease-in-out 300ms forwards;
+}
+
+@keyframes row-cell-collapse {
+    to {
+        padding-block: 0;
+    }
+}
+
+@keyframes row-content-collapse {
+    from {
+        max-height: 3rem;
+    }
+    to {
+        max-height: 0;
+    }
+}
+
+/* New rows (added or loaded from the example) expand from zero height and fade in. */
+.row-entering {
+    animation: row-fade-in 250ms ease-out;
+}
+
+.row-entering > td {
+    animation: row-cell-expand 250ms ease-out;
+}
+
+.row-entering > td > .row-cell {
+    overflow: hidden;
+    animation: row-content-expand 250ms ease-out;
+}
+
+@keyframes row-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes row-cell-expand {
+    from {
+        padding-block: 0;
+    }
+}
+
+@keyframes row-content-expand {
+    from {
+        max-height: 0;
+    }
+    to {
+        max-height: 3rem;
+    }
+}
+
 @utility scrollbar-subtle {
     --scrollbar-thumb: color-mix(in oklch, var(--muted-foreground) 40%, transparent);
 

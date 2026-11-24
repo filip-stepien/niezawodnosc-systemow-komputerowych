@@ -13,9 +13,9 @@ const messages: Record<DataErrorCode, ReactNode> = {
         </>
     ),
     noRows: 'Tabela uszkodzeń jest pusta.',
-    invalidTime: (
+    invalidStep: (
         <>
-            czas <Tex>t</Tex> musi być liczbą dodatnią.
+            Krok czasu <Tex>T</Tex> musi być liczbą dodatnią.
         </>
     ),
     invalidFailures: (

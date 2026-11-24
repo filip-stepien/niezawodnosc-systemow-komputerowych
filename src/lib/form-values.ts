@@ -2,32 +2,57 @@ import { bookExample } from '@/constants/example'
 
 type RowValues = {
     id: number
-    time: string
     failures: string
+    /** Still shown while its removal animation plays, but no longer part of the data. */
+    removing?: boolean
 }
 
 type FailureTableValues = {
     initialCount: string
+    timeStep: string
     rows: RowValues[]
 }
 
-type RowField = 'time' | 'failures'
+const defaultFailures = '0'
 
 let nextRowId = 0
 
-function createRow(time = '', failures = ''): RowValues {
-    return { id: nextRowId++, time, failures }
+function createRow(failures = defaultFailures): RowValues {
+    return { id: nextRowId++, failures }
+}
+
+function activeRows(values: FailureTableValues): RowValues[] {
+    return values.rows.filter((row) => !row.removing)
 }
 
 function exampleValues(): FailureTableValues {
     return {
         initialCount: String(bookExample.initialCount),
-        rows: bookExample.rows.map(([time, failures]) => createRow(String(time), String(failures))),
+        timeStep: String(bookExample.timeStep),
+        rows: bookExample.failures.map((failures) => createRow(String(failures))),
     }
 }
 
-function withRowValue(values: FailureTableValues, id: number, field: RowField, value: string): FailureTableValues {
-    return { ...values, rows: values.rows.map((row) => (row.id === id ? { ...row, [field]: value } : row)) }
+function withRowFailures(values: FailureTableValues, id: number, failures: string): FailureTableValues {
+    return { ...values, rows: values.rows.map((row) => (row.id === id ? { ...row, failures } : row)) }
+}
+
+/** Loads the example while keeping existing rows in place, so the table animates instead of being rebuilt. */
+function withExample(values: FailureTableValues): FailureTableValues {
+    const example = exampleValues()
+    let next = 0
+    const rows = values.rows.map((row) => {
+        if (row.removing) {
+            return row
+        }
+        const replacement = example.rows[next++]
+        return replacement === undefined ? { ...row, removing: true } : { ...row, failures: replacement.failures }
+    })
+    return { ...example, rows: [...rows, ...example.rows.slice(next)] }
+}
+
+function withRowRemoving(values: FailureTableValues, id: number): FailureTableValues {
+    return { ...values, rows: values.rows.map((row) => (row.id === id ? { ...row, removing: true } : row)) }
 }
 
 function withoutRow(values: FailureTableValues, id: number): FailureTableValues {
@@ -38,5 +63,5 @@ function withNewRow(values: FailureTableValues): FailureTableValues {
     return { ...values, rows: [...values.rows, createRow()] }
 }
 
-export { exampleValues, withNewRow, withoutRow, withRowValue }
-export type { FailureTableValues, RowField, RowValues }
+export { activeRows, exampleValues, withExample, withNewRow, withoutRow, withRowFailures, withRowRemoving }
+export type { FailureTableValues, RowValues }

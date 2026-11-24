@@ -16,7 +16,9 @@ const containerClass = cn(
 const headerClass = cn(
     '[&_thead]:sticky',
     '[&_thead]:top-0',
+    '[&_thead]:z-10',
     '[&_thead]:bg-card',
+    '[&_th]:bg-card',
     '[&_thead_tr]:border-b-0',
     '[&_th]:shadow-[inset_0_-1px_0_var(--border)]',
 )

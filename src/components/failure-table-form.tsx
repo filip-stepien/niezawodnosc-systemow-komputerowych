@@ -6,16 +6,19 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import type { FailureTableValues, RowField } from '@/lib/form-values'
+import type { FailureTableValues } from '@/lib/form-values'
+import { parsePositiveDecimal } from '@/lib/parsing'
 
 type FailureTableFormProps = {
     values: FailureTableValues
     error?: unknown
     errorRow?: number
     onInitialCountChange: (value: string) => void
-    onRowChange: (id: number, field: RowField, value: string) => void
+    onTimeStepChange: (value: string) => void
+    onRowChange: (id: number, failures: string) => void
     onRowAdd: () => void
     onRowRemove: (id: number) => void
+    onRowRemoved: (id: number) => void
     onLoadExample: () => void
     onCompute: () => void
 }
@@ -45,16 +48,35 @@ function FailureTableForm(props: FailureTableFormProps) {
                         onChange={(event) => props.onInitialCountChange(event.target.value)}
                     />
                 </Field>
+                <Field orientation="horizontal">
+                    <FieldLabel htmlFor="time-step">
+                        <span>
+                            Krok czasu <Tex>T</Tex>
+                        </span>
+                    </FieldLabel>
+                    <Input
+                        id="time-step"
+                        className="w-32 text-right tabular-nums"
+                        inputMode="decimal"
+                        value={props.values.timeStep}
+                        onChange={(event) => props.onTimeStepChange(event.target.value)}
+                    />
+                </Field>
                 <Field>
                     <FieldTitle>Tabela uszkodzeń</FieldTitle>
                     <FieldDescription>
                         <Tex>m(t)</Tex> to liczba elementów, które uszkodziły się od poprzedniej chwili do chwili <Tex>t</Tex>.
                     </FieldDescription>
+                    <FieldDescription>
+                        Chwile pomiarów wynikają z kroku: <Tex>{'t_i = i \\cdot T'}</Tex>.
+                    </FieldDescription>
                     <FailureRowsTable
                         rows={props.values.rows}
+                        timeStep={parsePositiveDecimal(props.values.timeStep)}
                         errorRow={props.errorRow}
                         onChange={props.onRowChange}
                         onRemove={props.onRowRemove}
+                        onRemoved={props.onRowRemoved}
                     />
                     <Button variant="outline" onClick={props.onRowAdd}>
                         <PlusIcon data-icon="inline-start" />
