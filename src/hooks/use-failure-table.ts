@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { parseDataFile, serializeDataFile } from '@/lib/data-file'
 import {
     exampleValues,
     withExample,
+    withLoaded,
     withNewRow,
     withoutRow,
     withRowFailures,
@@ -9,15 +11,15 @@ import {
     type FailureTableValues,
 } from '@/lib/form-values'
 import { parseFailureTable } from '@/lib/parsing'
-import { computeIndicators, type Indicators } from '@/lib/reliability'
+import { computeResults, type Results } from '@/lib/reliability'
 
-type Outcome = { kind: 'pending' } | { kind: 'results'; rows: Indicators[] } | { kind: 'error'; error: unknown }
+type Outcome = { kind: 'pending' } | { kind: 'results'; results: Results } | { kind: 'error'; error: unknown }
 
 const pending: Outcome = { kind: 'pending' }
 
 function computeOutcome(values: FailureTableValues): Outcome {
     try {
-        return { kind: 'results', rows: computeIndicators(parseFailureTable(values)) }
+        return { kind: 'results', results: computeResults(parseFailureTable(values)) }
     } catch (error) {
         return { kind: 'error', error }
     }
@@ -43,6 +45,18 @@ function useFailureTable() {
         finishRowRemoval: (id: number) => setValues((current) => withoutRow(current, id)),
         loadExample: () => edit(withExample),
         compute: () => setOutcome(computeOutcome(values)),
+        /** Replaces the data with a saved file and shows its results right away. */
+        loadFile: (text: string) => {
+            try {
+                const next = withLoaded(values, parseDataFile(text))
+                setValues(next)
+                setOutcome(computeOutcome(next))
+            } catch (error) {
+                setOutcome({ kind: 'error', error })
+            }
+        },
+        /** The file contents to save, available once the current data has results. */
+        savedFile: () => (outcome.kind === 'results' ? serializeDataFile(values, outcome.results) : undefined),
     }
 }
 

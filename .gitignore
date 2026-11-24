@@ -19,19 +19,5 @@ npm-debug.log*
 # Nix dev shell
 .direnv
 
-# LaTeX build files (report/report.pdf is kept in the repository)
-*.aux
-*.bbl
-*.bcf
-*.blg
-*.fdb_latexmk
-*.fls
-*.lof
-*.lot
-*.out
-*.run.xml
-*.synctex.gz
-*.toc
-
 # Task materials (not redistributed)
 materials/

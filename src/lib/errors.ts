@@ -5,6 +5,7 @@ type DataErrorCode =
     | 'invalidFailures'
     | 'timesNotIncreasing'
     | 'failuresExceedCount'
+    | 'invalidFile'
 
 class DataError extends Error {
     readonly code: DataErrorCode

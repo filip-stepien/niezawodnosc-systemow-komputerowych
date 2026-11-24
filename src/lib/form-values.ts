@@ -13,6 +13,13 @@ type FailureTableValues = {
     rows: RowValues[]
 }
 
+/** Data read from outside the form (the example or a file), before rows get their ids. */
+type LoadedValues = {
+    initialCount: string
+    timeStep: string
+    failures: string[]
+}
+
 const defaultFailures = '0'
 
 let nextRowId = 0
@@ -37,18 +44,26 @@ function withRowFailures(values: FailureTableValues, id: number, failures: strin
     return { ...values, rows: values.rows.map((row) => (row.id === id ? { ...row, failures } : row)) }
 }
 
-/** Loads the example while keeping existing rows in place, so the table animates instead of being rebuilt. */
-function withExample(values: FailureTableValues): FailureTableValues {
-    const example = exampleValues()
+/** Loads new data while keeping existing rows in place, so the table animates instead of being rebuilt. */
+function withLoaded(values: FailureTableValues, loaded: LoadedValues): FailureTableValues {
     let next = 0
     const rows = values.rows.map((row) => {
         if (row.removing) {
             return row
         }
-        const replacement = example.rows[next++]
-        return replacement === undefined ? { ...row, removing: true } : { ...row, failures: replacement.failures }
+        const failures = loaded.failures[next++]
+        return failures === undefined ? { ...row, removing: true } : { ...row, failures }
     })
-    return { ...example, rows: [...rows, ...example.rows.slice(next)] }
+    const addedRows = loaded.failures.slice(next).map((failures) => createRow(failures))
+    return { initialCount: loaded.initialCount, timeStep: loaded.timeStep, rows: [...rows, ...addedRows] }
+}
+
+function withExample(values: FailureTableValues): FailureTableValues {
+    return withLoaded(values, {
+        initialCount: String(bookExample.initialCount),
+        timeStep: String(bookExample.timeStep),
+        failures: bookExample.failures.map(String),
+    })
 }
 
 function withRowRemoving(values: FailureTableValues, id: number): FailureTableValues {
@@ -63,5 +78,5 @@ function withNewRow(values: FailureTableValues): FailureTableValues {
     return { ...values, rows: [...values.rows, createRow()] }
 }
 
-export { activeRows, exampleValues, withExample, withNewRow, withoutRow, withRowFailures, withRowRemoving }
-export type { FailureTableValues, RowValues }
+export { activeRows, exampleValues, withExample, withLoaded, withNewRow, withoutRow, withRowFailures, withRowRemoving }
+export type { FailureTableValues, LoadedValues, RowValues }

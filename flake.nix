@@ -1,5 +1,5 @@
 {
-  description = "Empiryczne wskaźniki niezawodności - dev shell (Node.js + Vite)";
+  description = "Empiryczne wskaźniki niezawodności - dev shell (Node.js + Vite, Typst)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -15,6 +15,7 @@
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
             nodejs_24
+            typst
           ];
         };
       });

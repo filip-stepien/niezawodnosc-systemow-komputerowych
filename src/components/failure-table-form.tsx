@@ -1,6 +1,7 @@
 import { CircleAlertIcon, PlusIcon } from 'lucide-react'
 import { ErrorDescription } from '@/components/error-description'
 import { FailureRowsTable } from '@/components/failure-rows-table'
+import { OpenFileButton } from '@/components/open-file-button'
 import { Tex } from '@/components/tex'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ type FailureTableFormProps = {
     onRowRemove: (id: number) => void
     onRowRemoved: (id: number) => void
     onLoadExample: () => void
+    onOpenFile: (text: string) => void
     onCompute: () => void
 }
 
@@ -92,13 +94,14 @@ function FailureTableForm(props: FailureTableFormProps) {
                     </AlertDescription>
                 </Alert>
             )}
-            <div className="flex gap-2">
-                <Button variant="outline" onClick={props.onLoadExample}>
-                    Wczytaj przykład
-                </Button>
-                <Button type="submit" className="flex-1">
-                    Oblicz
-                </Button>
+            <div className="flex flex-col gap-2">
+                <div className="grid grid-cols-2 gap-2">
+                    <Button variant="outline" onClick={props.onLoadExample}>
+                        Wczytaj przykład
+                    </Button>
+                    <OpenFileButton onOpen={props.onOpenFile} />
+                </div>
+                <Button type="submit">Oblicz</Button>
             </div>
         </form>
     )

@@ -14,6 +14,9 @@ Program działa w przeglądarce pod adresem
 
 Strona aktualizuje się automatycznie po każdej zmianie na gałęzi `main`.
 
+Dane razem z wynikami można zapisać do pliku tekstowego (JSON) przyciskiem
+*Zapisz do pliku* i wczytać z powrotem przyciskiem *Wczytaj z pliku*.
+
 Program to jeden plik HTML, więc działa też bez dostępu do internetu: wystarczy zapisać
 stronę w przeglądarce (Ctrl+S) i otworzyć zapisany plik.
 
@@ -30,4 +33,17 @@ npm run build   # gotowy plik: dist/index.html
 ## Sprawozdanie
 
 **[Sprawozdanie z zadania laboratoryjnego](report/report.pdf)** - opis teoretyczny,
-algorytm działania, kod programu, wyniki testowania i instrukcja obsługi.
+instrukcja obsługi ze zrzutami ekranu i wyniki dla przykładu wraz z plikiem eksportu
+(dołączonym też do PDF jako załącznik).
+
+Sprawozdanie jest napisane w [Typst](https://typst.app) (`report/report.typ`). Zrzuty ekranu
+i plik eksportu (`report/img/`, `report/data/eksport.json`) tworzy automatycznie skrypt
+Playwright `scripts/screenshots.ts`, który obsługuje zbudowaną stronę w przeglądarce
+Chromium i przy okazji sprawdza, że zapisany plik wczytuje się poprawnie.
+
+```
+npx playwright install chromium   # jednorazowo
+npm run report                    # zrzuty ekranu + report/report.pdf
+```
+
+Do kompilacji potrzebny jest program `typst` (jest w `nix develop`).

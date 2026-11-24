@@ -33,6 +33,7 @@ const messages: Record<DataErrorCode, ReactNode> = {
             Łączna liczba uszkodzeń przekracza liczność próby <Tex>n(0)</Tex>.
         </>
     ),
+    invalidFile: 'Nie udało się wczytać pliku: brak poprawnych danych n0, T i m.',
 }
 
 function ErrorDescription({ error }: ErrorDescriptionProps) {
