@@ -19,13 +19,6 @@
 #show: codly.lang-set_(languages: codly-languages)
 #show raw.where(block: true): codly.new
 
-// Plik eksportu jest też dołączony do PDF jako załącznik.
-#pdf.attach(
-  export-path,
-  mime-type: "application/json",
-  description: "Plik zapisany przez program dla przykładu z instrukcji",
-)
-
 /// Wartość wskaźnika tak, jak pokazuje ją program: trzy miejsca po przecinku, "–" dla braku wartości.
 #let indicator(value) = {
   if value == none { return [--] }
@@ -197,8 +190,7 @@ Struktura pliku:
 
 Poniżej zestawiono zawartość pliku zapisanego przez program dla przykładu
 z~@fig-wyniki ($n(0) = #export.data.n0$, $T = #export.data.T$). Tabela jest
-generowana wprost z~tego pliku, a~sam plik jest dołączony do dokumentu PDF jako
-załącznik (`eksport.json`) i~przytoczony w~całości w~@app-eksport.
+generowana wprost z~tego pliku, a~jego pełną treść przytoczono w~@app-eksport.
 
 #figure(
   table(
