@@ -134,7 +134,7 @@ odpowiednią uwagę.
 
 == Uruchomienie
 
-Cały program to jeden plik `index.html`. Uruchamia się go, otwierając ten plik
+Cały program to jeden plik HTML. Uruchamia się go, otwierając ten plik
 w~przeglądarce internetowej (np. dwukrotnym kliknięciem). Program nie wymaga instalacji
 ani dostępu do internetu. Okno programu po uruchomieniu pokazuje @fig-start.
 
