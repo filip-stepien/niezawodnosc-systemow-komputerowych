@@ -37,7 +37,8 @@ function parseFailureTable(values: FailureTableValues): FailureTable {
         initialCount,
         times: rows.map((_, index) => rowTime(timeStep, index)),
         failures: rows.map((row, index) => {
-            const failures = parseInteger(row.failures)
+            // An empty field means no failures were observed in the interval.
+            const failures = row.failures.trim() === '' ? 0 : parseInteger(row.failures)
             if (failures === undefined) {
                 throw new DataError('invalidFailures', index)
             }
