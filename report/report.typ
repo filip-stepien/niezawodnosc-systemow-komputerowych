@@ -1,7 +1,10 @@
 #import "@preview/codly:2.0.0" as codly
 #import "@preview/codly-languages:0.1.10": codly-languages
+#import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
+#import "@preview/lovelace:0.3.0": pseudocode-list
 
 // Zrzuty ekranu i plik eksportu tworzy `npm run screenshots` (scripts/screenshots.ts).
+// Kod programu jest czytany spoza katalogu report/, dlatego kompilacja wymaga `--root .`.
 #let export-path = "data/eksport.json"
 #let export = json(export-path)
 
@@ -26,6 +29,9 @@
   let fraction = parts.at(1, default: "")
   parts.at(0) + "," + fraction + "0" * (3 - fraction.len())
 }
+
+/// Numer rozdziału lub punktu o danej etykiecie, np. "3.2".
+#let chapter(label) = context link(label, numbering("1.1", ..counter(heading).at(label)))
 
 #let screenshot(path, caption, width: 100%) = figure(
   box(stroke: 0.5pt + gray, image(path, width: width)),
@@ -66,7 +72,7 @@
 
 // --- Teoria ------------------------------------------------------------------
 
-= Opis teoretyczny zagadnienia
+= Opis teoretyczny zagadnienia <sec-teoria>
 
 Niezawodność elementu opisuje się rozkładem jego czasu poprawnej pracy $T$. Gdy rozkład
 nie jest znany, wskaźniki niezawodności wyznacza się empirycznie z~badania próby
@@ -121,9 +127,88 @@ Jeśli w~chwili $t_k$ część elementów jest nadal sprawna ($n(t_k) > 0$), ich
 nie jest znany i~tak wyznaczona wartość jest zaniżona. Program wyświetla wtedy
 odpowiednią uwagę.
 
+// --- Algorytm ------------------------------------------------------------------
+
+= Algorytm działania programu
+
+Program pobiera dane z~formularza albo z~pliku, sprawdza ich poprawność, a~następnie
+w~jednym przejściu po kolejnych przedziałach wyznacza wskaźniki opisane w~rozdziale #chapter(<sec-teoria>).
+Przebieg programu pokazuje @fig-schemat, a~same obliczenia -- @alg-obliczenia.
+W~nawiasach podano nazwy funkcji, które realizują poszczególne kroki (kod w~@app-kod).
+
++ *Wczytanie danych* (`parseFailureTable`, `parseDataFile`). Program odczytuje liczność
+  próby $n(0)$, krok czasu $T$ i~liczby uszkodzeń $Delta m(t_1), dots, Delta m(t_k)$.
+  Krok $T$ może mieć przecinek dziesiętny, a~puste pole uszkodzeń oznacza 0. Chwile
+  pomiarów wyznacza się jako $t_i = i dot T$. Przy odczycie z~pliku JSON brane są tylko
+  dane wejściowe -- wyniki są zawsze liczone od nowa.
++ *Kontrola poprawności* (`validateFailureTable`). Dane są przyjmowane, gdy:
+  $n(0)$ jest dodatnią liczbą całkowitą, $T > 0$, tabela ma co najmniej jeden wiersz,
+  każde $Delta m(t_i)$ jest nieujemną liczbą całkowitą, chwile $t_i$ rosną oraz
+  $sum Delta m(t_i) <= n(0)$. Przy pierwszym naruszonym warunku program przerywa
+  obliczenia, wyświetla komunikat i~wyróżnia błędny wiersz.
++ *Obliczenia* (`computeResults`) według @alg-obliczenia. Liczba elementów sprawnych
+  $n$ jest aktualizowana po każdym przedziale, więc wszystkie wskaźniki wyznacza się
+  w~jednej pętli o~złożoności $O(k)$.
++ *Prezentacja wyników.* Program wyświetla tabelę wskaźników z~dokładnością do trzech
+  miejsc po przecinku, wartość $E^* T$ (z~uwagą, gdy jest zaniżona) oraz wykresy
+  słupkowe. Wyniki można zapisać do pliku JSON (`serializeDataFile`). Każda zmiana
+  danych usuwa wyniki, więc na ekranie nigdy nie ma wyników niezgodnych z~danymi.
+
+#figure(
+  diagram(
+    node-stroke: 0.6pt,
+    edge-stroke: 0.6pt,
+    spacing: (12mm, 7mm),
+    node((0, 0), [Start], shape: fletcher.shapes.pill),
+    edge("-|>"),
+    node((0, 1), [Wczytaj $n(0)$, $T$, $Delta m(t_1), dots, Delta m(t_k)$], shape: fletcher.shapes.parallelogram),
+    edge("-|>"),
+    node((0, 2), [Dane \ poprawne?], shape: fletcher.shapes.diamond),
+    edge("r", "-|>", [nie]),
+    node((1, 2), [Komunikat o~błędzie, \ wyróżnienie wiersza]),
+    edge((0, 2), (0, 3), "-|>", [tak], label-side: left),
+    node((0, 3), [$n <- n(0)$, $S <- 0$, $i <- 1$]),
+    edge("-|>"),
+    node((0, 4), [Wyznacz $F^*$, $R^*$, $f^*$, $lambda^*$ dla $t_i$ \ $S <- S + overline(t)_i dot Delta m(t_i)$ \ $n <- n - Delta m(t_i)$, $i <- i + 1$]),
+    edge("-|>"),
+    node((0, 5), [$i <= k$?], shape: fletcher.shapes.diamond),
+    edge((0, 5), (-1, 5), (-1, 4), (0, 4), "-|>", [tak], label-pos: 0.1),
+    edge((0, 5), (0, 6), "-|>", [nie], label-side: left),
+    node((0, 6), [$E^* T <- S \/ n(0)$]),
+    edge("-|>"),
+    node((0, 7), [Wyświetl tabelę, $E^* T$ i~wykresy], shape: fletcher.shapes.parallelogram),
+    edge("-|>"),
+    node((0, 8), [Koniec], shape: fletcher.shapes.pill),
+    edge((1, 2), (1, 8), (0, 8), "-|>"),
+  ),
+  caption: [Schemat blokowy programu],
+) <fig-schemat>
+
+#figure(
+  kind: "algorithm",
+  supplement: [Algorytm],
+  pseudocode-list(booktabs: true, numbered-title: [Wyznaczanie wskaźników niezawodności])[
+    + *wejście:* $n(0)$, $T$, $Delta m(t_1), dots, Delta m(t_k)$ (dane po kontroli poprawności)
+    + $n <- n(0)$ #h(1fr) _liczba elementów sprawnych na początku przedziału_
+    + $S <- 0$ #h(1fr) _suma czasów pracy uszkodzonych elementów_
+    + *dla* $i = 1, dots, k$:
+      + $t_i <- i dot T$, $Delta t_i <- T$
+      + $n' <- n - Delta m(t_i)$ #h(1fr) _$n(t_i)$, liczba sprawnych na końcu przedziału_
+      + $F^*(t_i) <- (n(0) - n') \/ n(0)$
+      + $R^*(t_i) <- n' \/ n(0)$
+      + $f^*(t_i) <- Delta m(t_i) \/ (n(0) dot Delta t_i)$
+      + *jeśli* $n > 0$ *to* $lambda^*(t_i) <- Delta m(t_i) \/ (n dot Delta t_i)$ *w przeciwnym razie* $lambda^*(t_i)$ nieokreślona
+      + $S <- S + (t_i - Delta t_i \/ 2) dot Delta m(t_i)$
+      + $n <- n'$
+    + $E^* T <- S \/ n(0)$
+    + $E^* T$ jest zaniżona, jeśli $n > 0$ (część elementów przetrwała badanie)
+    + *wyjście:* $t_i$, $F^*(t_i)$, $R^*(t_i)$, $f^*(t_i)$, $lambda^*(t_i)$ dla $i = 1, dots, k$ oraz $E^* T$
+  ],
+) <alg-obliczenia>
+
 // --- Instrukcja ----------------------------------------------------------------
 
-= Instrukcja obsługi programu
+= Instrukcja obsługi programu <sec-instrukcja>
 
 == Uruchomienie
 
@@ -134,7 +219,7 @@ ani dostępu do internetu. Okno programu po uruchomieniu pokazuje @fig-start.
 #screenshot("img/start.png", [Program po uruchomieniu, z~wczytanym przykładem])
 <fig-start>
 
-== Wprowadzanie danych
+== Wprowadzanie danych <sec-dane>
 
 Dane wprowadza się w~karcie *Dane* (@fig-dane):
 + W~polu *Liczność próby $n(0)$* wpisz liczbę badanych elementów.
@@ -186,7 +271,7 @@ Struktura pliku:
 
 // --- Eksport -------------------------------------------------------------------
 
-= Wyniki dla przykładu
+= Wyniki dla przykładu <sec-wyniki>
 
 Poniżej zestawiono zawartość pliku zapisanego przez program dla przykładu
 z~@fig-wyniki ($n(0) = #export.data.n0$, $T = #export.data.T$). Tabela jest
@@ -221,13 +306,152 @@ Program wyznaczył dla tych danych empiryczną wartość oczekiwaną czasu popra
 $E^* T approx #indicator(export.ET)$#if not export.ETcomplete [ (wartość zaniżona, bo nie
 wszystkie elementy uległy uszkodzeniu)].
 
+// --- Testowanie ----------------------------------------------------------------
+
+= Testowanie programu
+
+Program sprawdzono na dwa sposoby:
++ porównaniem wyników dla przykładu z~literatury z~obliczeniami wykonanymi ręcznie
+  (punkt #chapter(<test-reczny>)),
++ automatycznym testem całego programu w~przeglądarce (punkt #chapter(<test-e2e>)).
+
+== Porównanie z~obliczeniami ręcznymi <test-reczny>
+
+Dla przykładu z~@prazewska ($n(0) = #export.data.n0$, $T = #export.data.T$) wskaźniki
+policzono ręcznie ze wzorów z~rozdziału #chapter(<sec-teoria>), w~postaci dokładnych ułamków. Ostatnia
+kolumna mówi, czy wszystkie cztery wartości z~wiersza są równe (z~dokładnością do
+$10^(-12)$) wartościom zapisanym przez program w~pliku eksportu (@app-eksport).
+
+#{
+  let n0 = export.data.n0
+  let step = export.data.T
+  let tolerance = 1e-12
+  let close(hand, program) = if hand == none { program == none } else {
+    program != none and calc.abs(hand - program) < tolerance
+  }
+  let rows = ()
+  let survivors = n0
+  for (i, failures) in export.data.m.enumerate() {
+    let after = survivors - failures
+    let row = export.results.at(i)
+    let hand = (
+      F: (n0 - after) / n0,
+      R: after / n0,
+      f: failures / (n0 * step),
+      lambda: if survivors > 0 { failures / (survivors * step) } else { none },
+    )
+    let matches = ("F", "R", "f", "lambda").all(key => close(hand.at(key), row.at(key)))
+    rows.push((
+      str(row.t),
+      str(failures),
+      str(survivors),
+      $display(#(n0 - after) / #n0)$,
+      $display(#after / #n0)$,
+      $display(#failures / #(n0 * step))$,
+      if survivors > 0 { $display(#failures / #(survivors * step))$ } else { [--] },
+      if matches [tak] else [*NIE*],
+    ))
+    survivors = after
+  }
+  // Ułamki są wyższe od wiersza tekstu: wiersz tabeli ma objąć je w całości.
+  show table: set text(top-edge: "bounds", bottom-edge: "bounds")
+  figure(
+    table(
+      columns: 8,
+      align: (x, _) => (if x < 3 { right } else { center }) + horizon,
+      stroke: none,
+      inset: (x: 6pt, y: 4pt),
+      table.hline(),
+      table.header(
+        $t$, $Delta m(t)$, $n(t_(i-1))$, $F^*(t)$, $R^*(t)$, $f^*(t)$, $lambda^*(t)$, [zgodne],
+      ),
+      table.hline(stroke: 0.5pt),
+      ..rows.flatten(),
+      table.hline(),
+    ),
+    caption: [Wskaźniki policzone ręcznie i~ich zgodność z~wynikami programu],
+  )
+}
+
+Wartość oczekiwaną policzono ręcznie, przypisując uszkodzenia środkom przedziałów:
+#{
+  let decimal(value) = str(calc.round(value, digits: 6)).replace(".", ",")
+  let terms = export
+    .results
+    .zip(export.data.m)
+    .filter(((row, failures)) => failures > 0)
+    .map(((row, failures)) => $#decimal(row.t - export.data.T / 2) dot #failures$)
+  $ E^* T = 1 / #export.data.n0 (#terms.join($+$)) = #decimal(export.ET * export.data.n0) / #export.data.n0, $
+}
+co daje $E^* T approx #indicator(export.ET)$ -- tyle samo, ile wyznaczył program.
+
+== Test całego programu <test-e2e>
+
+Skrypt `scripts/screenshots.ts` (biblioteka Playwright) uruchamia zbudowany plik HTML
+w~przeglądarce Chromium i~obsługuje go tak jak użytkownik: wczytuje przykład, klika
+*Oblicz*, zapisuje wyniki do pliku, zmienia dane i~wczytuje zapisany plik z~powrotem,
+sprawdzając, że formularz wrócił do zapisanych wartości. Na koniec wprowadza błędne
+dane ($n(0) = 30$ przy 35 uszkodzeniach) i~sprawdza pojawienie się komunikatu. Przy
+okazji powstają zrzuty ekranu z~rozdziału #chapter(<sec-instrukcja>) i~plik eksportu, z~którego pochodzą tabele
+w~rozdziale #chapter(<sec-wyniki>) i~w~punkcie #chapter(<test-reczny>) -- wszystkie wyniki w~sprawozdaniu pochodzą więc wprost
+z~działającego programu.
+
 #bibliography("bibliography.yml", title: "Literatura")
 
-// --- Załącznik -----------------------------------------------------------------
+// --- Załączniki ----------------------------------------------------------------
 
 #pagebreak()
 #set heading(numbering: "A.1.", supplement: [Załącznik])
 #counter(heading).update(0)
+
+#let code-file(path, description) = {
+  heading(level: 2, numbering: none, outlined: false, raw(path))
+  par(justify: false, description)
+  text(size: 7.5pt, raw(read("../" + path), lang: path.split(".").last(), block: true))
+}
+
+= Kod programu <app-kod>
+
+Program napisano w~języku TypeScript z~biblioteką React; narzędzie Vite składa go
+w~jeden plik HTML. Poniżej zamieszczono cały kod napisany na potrzeby zadania. Pominięto
+gotowe komponenty interfejsu z~katalogu `src/components/ui/` (wygenerowane narzędziem
+shadcn) oraz arkusz stylów `src/index.css`; są one dostępne w~repozytorium projektu.
+
+== Obliczenia i~dane
+
+#code-file("src/lib/reliability.ts", [Wyznaczanie wskaźników $F^*$, $R^*$, $f^*$, $lambda^*$ i~$E^* T$ (@alg-obliczenia).])
+#code-file("src/lib/validation.ts", [Kontrola poprawności danych.])
+#code-file("src/lib/errors.ts", [Błędy danych z~numerem błędnego wiersza.])
+#code-file("src/lib/parsing.ts", [Odczyt danych z~formularza.])
+#code-file("src/lib/row-time.ts", [Chwile pomiarów $t_i = i dot T$.])
+#code-file("src/lib/data-file.ts", [Zapis i~odczyt pliku JSON.])
+#code-file("src/lib/form-values.ts", [Stan formularza: wiersze tabeli, przykład, wczytane dane.])
+#code-file("src/lib/format.ts", [Formatowanie liczb do wyświetlenia.])
+#code-file("src/lib/download.ts", [Pobieranie zapisanego pliku w~przeglądarce.])
+#code-file("src/lib/utils.ts", [Łączenie klas CSS.])
+#code-file("src/constants/example.ts", [Dane przykładu z~literatury @prazewska.])
+
+== Interfejs użytkownika
+
+#code-file("index.html", [Strona, do której Vite wstawia cały program.])
+#code-file("src/main.tsx", [Punkt startowy programu.])
+#code-file("src/app.tsx", [Układ okna: karty Dane, Wyniki i~Wykresy.])
+#code-file("src/hooks/use-failure-table.ts", [Stan programu: dane, obliczenie wyników, wczytywanie i~zapis pliku.])
+#code-file("src/hooks/use-element-width.ts", [Szerokość elementu strony (do wykresów).])
+#code-file("src/hooks/use-scroll-to-end-on-add.ts", [Przewijanie tabeli do nowo dodanego wiersza.])
+#code-file("src/components/failure-table-form.tsx", [Karta Dane: formularz z~przyciskami.])
+#code-file("src/components/failure-rows-table.tsx", [Tabela uszkodzeń z~animacją wierszy.])
+#code-file("src/components/error-description.tsx", [Komunikaty o~błędach w~danych.])
+#code-file("src/components/open-file-button.tsx", [Przycisk wczytywania pliku.])
+#code-file("src/components/results-table.tsx", [Tabela wyników.])
+#code-file("src/components/mean-time.tsx", [Wartość $E^* T$ z~uwagą o~zaniżeniu.])
+#code-file("src/components/indicator-charts.tsx", [Wykresy słupkowe wskaźników.])
+#code-file("src/components/scrollable-table.tsx", [Przewijana tabela.])
+#code-file("src/components/tex.tsx", [Wzory matematyczne (KaTeX).])
+
+== Test programu w~przeglądarce
+
+#code-file("scripts/screenshots.ts", [Test całego programu w~przeglądarce (punkt #chapter(<test-e2e>)), zrzuty ekranu i~plik eksportu.])
 
 = Plik eksportu <app-eksport>
 

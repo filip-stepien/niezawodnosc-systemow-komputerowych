@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "screenshots": "npm run build && node scripts/screenshots.ts",
-    "report": "npm run screenshots && typst compile report/report.typ"
+    "report": "npm run screenshots && typst compile --root . report/report.typ"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

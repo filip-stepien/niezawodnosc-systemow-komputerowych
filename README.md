@@ -33,8 +33,8 @@ npm run build   # gotowy plik: dist/index.html
 ## Sprawozdanie
 
 **[Sprawozdanie z zadania laboratoryjnego](report/report.pdf)** - opis teoretyczny,
-instrukcja obsługi ze zrzutami ekranu i wyniki dla przykładu wraz z plikiem eksportu
-(dołączonym też do PDF jako załącznik).
+algorytm działania programu, instrukcja obsługi ze zrzutami ekranu, wyniki dla przykładu,
+wyniki testowania, a w załącznikach kod programu i plik eksportu.
 
 Sprawozdanie jest napisane w [Typst](https://typst.app) (`report/report.typ`). Zrzuty ekranu
 i plik eksportu (`report/img/`, `report/data/eksport.json`) tworzy automatycznie skrypt
@@ -46,4 +46,5 @@ npx playwright install chromium   # jednorazowo
 npm run report                    # zrzuty ekranu + report/report.pdf
 ```
 
-Do kompilacji potrzebny jest program `typst` (jest w `nix develop`).
+Do kompilacji potrzebny jest program `typst` (jest w `nix develop`). Sprawozdanie zawiera
+kod z `src/`, dlatego kompiluje się je z katalogu głównego: `typst compile --root . report/report.typ`.

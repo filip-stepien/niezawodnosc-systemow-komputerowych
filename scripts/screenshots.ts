@@ -77,6 +77,9 @@ async function main(): Promise<void> {
     await app.locator('#initial-count').fill('30')
     await app.getByRole('button', { name: 'Oblicz' }).click()
     await settle(app)
+    if (!(await card(app, 'Dane').getByText('przekracza liczność próby').isVisible())) {
+        throw new Error('brak komunikatu o sumie uszkodzeń większej od n(0)')
+    }
     await shot(card(app, 'Dane'), 'blad')
 
     await browser.close()
