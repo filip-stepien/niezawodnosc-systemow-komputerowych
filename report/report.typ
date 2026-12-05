@@ -508,10 +508,31 @@ a~błędne dane są odrzucane z~czytelnym komunikatem.
 #set heading(numbering: "A.1.", supplement: [Załącznik])
 #counter(heading).update(0)
 
+/// Kod bez komentarzy. W kodzie programu komentarze zajmują zawsze całe linie
+/// (`// …` albo `/* … */`, także wielowierszowe), więc wystarczy pominąć te linie.
+#let without-comments(code) = {
+  let lines = ()
+  let inside = false
+  for line in code.split("\n") {
+    let trimmed = line.trim()
+    if inside {
+      inside = not trimmed.ends-with("*/")
+    } else if trimmed.starts-with("//") {
+      // pominięty komentarz jednowierszowy
+    } else if trimmed.starts-with("/*") {
+      inside = not trimmed.ends-with("*/")
+    } else {
+      lines.push(line)
+    }
+  }
+  lines.join("\n")
+}
+
 #let code-file(path, description) = {
   heading(level: 2, numbering: none, outlined: false, raw(path))
   par(justify: false, description)
-  text(size: 7.5pt, raw(read("../" + path), lang: path.split(".").last(), block: true))
+  let code = without-comments(read("../" + path))
+  text(size: 7.5pt, raw(code, lang: path.split(".").last(), block: true))
 }
 
 = Kod programu <app-kod>
