@@ -448,7 +448,7 @@ Wartość oczekiwaną policzono ręcznie, przypisując uszkodzenia środkom prze
 #hand-mean-time(test-example)
 czyli $E^* T approx #indicator(test-example.ET)$. Program pokazał tę samą wartość (@fig-test-przyklad). W~chwili $t = 10$ nie ma już
 elementów sprawnych, więc intensywność $lambda^*$ jest nieokreślona -- program pokazuje
-w~tym miejscu znak „--”, tak jak oczekiwano. *Wynik testu: pozytywny.*
+w~tym miejscu znak „--”, tak jak oczekiwano.
 
 == Test 2: krok ułamkowy, puste pole i~elementy sprawne do końca
 
@@ -466,14 +466,13 @@ Wartość oczekiwana policzona ręcznie:
 czyli $E^* T approx #indicator(test-step.ET)$.
 Program przyjął przecinek dziesiętny i~puste pole (jako 0), wyznaczył chwile pomiarów
 0,5; 1; 1,5; 2 i~tę samą wartość $E^* T$, a~ponieważ 4 elementy przetrwały badanie,
-wyświetlił uwagę, że wartość jest zaniżona. *Wynik testu: pozytywny.*
+wyświetlił uwagę, że wartość jest zaniżona.
 
 == Testy 3--6: błędne dane
 
 W~testach 3--6 wpisano dane, których nie da się przeliczyć. W~każdym z~nich program
 nie wyznaczył wyników, tylko wyświetlił komunikat opisujący błąd (@fig-test-bledy);
 w~teście 5 dodatkowo wskazał numer wiersza i~wyróżnił błędne pole na czerwono.
-*Wynik testów: pozytywny.*
 
 #figure(
   grid(
