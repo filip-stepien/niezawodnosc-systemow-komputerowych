@@ -39,7 +39,9 @@ wyniki testowania, a w załącznikach kod programu i plik eksportu.
 Sprawozdanie jest napisane w [Typst](https://typst.app) (`report/report.typ`). Zrzuty ekranu
 i plik eksportu (`report/img/`, `report/data/eksport.json`) tworzy automatycznie skrypt
 Playwright `scripts/screenshots.ts`, który obsługuje zbudowaną stronę w przeglądarce
-Chromium i przy okazji sprawdza, że zapisany plik wczytuje się poprawnie.
+Chromium i przy okazji sprawdza, że zapisany plik wczytuje się poprawnie. Ten sam skrypt
+wpisuje do programu dane przypadków testowych z rozdziału „Testowanie programu” i robi
+im zrzuty ekranu (`report/img/test-*.png`, `report/data/test-*.json`).
 
 ```
 npx playwright install chromium   # jednorazowo

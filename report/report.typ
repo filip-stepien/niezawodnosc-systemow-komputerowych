@@ -308,25 +308,28 @@ wszystkie elementy uległy uszkodzeniu)].
 
 // --- Testowanie ----------------------------------------------------------------
 
-= Testowanie programu
+#let decimal(value) = str(calc.round(value, digits: 6)).replace(".", ",")
 
-Program przetestowano, porównując jego wyniki z~obliczeniami wykonanymi ręcznie. Dla przykładu z~@prazewska ($n(0) = #export.data.n0$, $T = #export.data.T$) wskaźniki
-policzono ręcznie ze wzorów z~rozdziału #chapter(<sec-teoria>), w~postaci dokładnych ułamków. Ostatnia
-kolumna mówi, czy wszystkie cztery wartości z~wiersza są równe (z~dokładnością do
-$10^(-12)$) wartościom zapisanym przez program w~pliku eksportu (@app-eksport).
+/// Ułamek a / (n · T) zapisany tak, jak liczy się go ręcznie; przy T = 1 bez mnożenia.
+#let hand-fraction(numerator, count, step) = if step == 1 {
+  $display(#numerator / #count)$
+} else {
+  $display(#numerator / (#count dot #decimal(step)))$
+}
 
-#{
-  let n0 = export.data.n0
-  let step = export.data.T
+/// Wskaźniki z pliku zapisanego przez program, porównane z ułamkami liczonymi ręcznie.
+#let hand-check(file, caption) = {
+  let n0 = file.data.n0
+  let step = file.data.T
   let tolerance = 1e-12
   let close(hand, program) = if hand == none { program == none } else {
     program != none and calc.abs(hand - program) < tolerance
   }
   let rows = ()
   let survivors = n0
-  for (i, failures) in export.data.m.enumerate() {
+  for (i, failures) in file.data.m.enumerate() {
     let after = survivors - failures
-    let row = export.results.at(i)
+    let row = file.results.at(i)
     let hand = (
       F: (n0 - after) / n0,
       R: after / n0,
@@ -335,25 +338,26 @@ $10^(-12)$) wartościom zapisanym przez program w~pliku eksportu (@app-eksport).
     )
     let matches = ("F", "R", "f", "lambda").all(key => close(hand.at(key), row.at(key)))
     rows.push((
-      str(row.t),
+      decimal(row.t),
       str(failures),
       str(survivors),
       $display(#(n0 - after) / #n0)$,
       $display(#after / #n0)$,
-      $display(#failures / #(n0 * step))$,
-      if survivors > 0 { $display(#failures / #(survivors * step))$ } else { [--] },
+      hand-fraction(failures, n0, step),
+      if survivors > 0 { hand-fraction(failures, survivors, step) } else { [--] },
       if matches [tak] else [*NIE*],
     ))
     survivors = after
   }
-  // Ułamki są wyższe od wiersza tekstu: wiersz tabeli ma objąć je w całości.
-  show table: set text(top-edge: "bounds", bottom-edge: "bounds")
   figure(
+    {
+    // Ułamki są wyższe od wiersza tekstu: wiersz tabeli ma objąć je w całości.
+    set text(top-edge: "bounds", bottom-edge: "bounds")
     table(
       columns: 8,
       align: (x, _) => (if x < 3 { right } else { center }) + horizon,
       stroke: none,
-      inset: (x: 6pt, y: 4pt),
+      inset: (x: 6pt, y: 5pt),
       table.hline(),
       table.header(
         $t$, $Delta m(t)$, $n(t_(i-1))$, $F^*(t)$, $R^*(t)$, $f^*(t)$, $lambda^*(t)$, [zgodne],
@@ -361,22 +365,141 @@ $10^(-12)$) wartościom zapisanym przez program w~pliku eksportu (@app-eksport).
       table.hline(stroke: 0.5pt),
       ..rows.flatten(),
       table.hline(),
-    ),
-    caption: [Wskaźniki policzone ręcznie i~ich zgodność z~wynikami programu],
+    )
+    },
+    kind: table,
+    caption: caption,
   )
 }
 
-Wartość oczekiwaną policzono ręcznie, przypisując uszkodzenia środkom przedziałów:
-#{
-  let decimal(value) = str(calc.round(value, digits: 6)).replace(".", ",")
-  let terms = export
+/// E*T policzona ręcznie ze środków przedziałów.
+#let hand-mean-time(file) = {
+  let terms = file
     .results
-    .zip(export.data.m)
+    .zip(file.data.m)
     .filter(((row, failures)) => failures > 0)
-    .map(((row, failures)) => $#decimal(row.t - export.data.T / 2) dot #failures$)
-  $ E^* T = 1 / #export.data.n0 (#terms.join($+$)) = #decimal(export.ET * export.data.n0) / #export.data.n0, $
+    .map(((row, failures)) => $#decimal(row.t - file.data.T / 2) dot #failures$)
+  $ E^* T = 1 / #file.data.n0 (#terms.join($+$)) = #decimal(file.ET * file.data.n0) / #file.data.n0 $
 }
-co daje $E^* T approx #indicator(export.ET)$ -- tyle samo, ile wyznaczył program.
+
+/// Zrzuty kart Dane i Wyniki obok siebie: dane wpisane do programu i to, co z nich wyliczył.
+#let test-screens(id, caption, data-width: 38%) = figure(
+  grid(
+    columns: (data-width, 1fr),
+    column-gutter: 4mm,
+    align: top,
+    box(stroke: 0.5pt + gray, image("img/" + id + "-dane.png", width: 100%)),
+    box(stroke: 0.5pt + gray, image("img/" + id + "-wyniki.png", width: 100%)),
+  ),
+  caption: caption,
+)
+
+#let test-example = json("data/test-przyklad.json")
+#let test-step = json("data/test-krok.json")
+
+= Testowanie programu
+
+Program przetestowano na sześciu przypadkach zestawionych w~@tab-przypadki. Dane
+każdego przypadku wpisano do zbudowanego programu (pliku HTML) w~przeglądarce tak,
+jak robi to użytkownik, kliknięto *Oblicz* i~wykonano zrzut ekranu. Wszystkie zrzuty
+w~tym rozdziale pochodzą z~tych uruchomień -- jedyna zmiana względem zwykłego widoku
+polega na rozwinięciu tabeli uszkodzeń w~całości, aby na zrzucie były widoczne wszystkie
+wpisane dane. Dla danych poprawnych wyniki zapisano przyciskiem *Zapisz do pliku*
+i~porównano z~obliczeniami wykonanymi ręcznie.
+
+#figure(
+  table(
+    columns: (auto, auto, 1fr, 1fr),
+    align: (center, left, left, left),
+    stroke: none,
+    inset: (x: 5pt, y: 4pt),
+    table.hline(),
+    table.header([Nr], [Dane], [Co sprawdza], [Oczekiwany wynik]),
+    table.hline(stroke: 0.5pt),
+    [1], [$n(0) = 35$, $T = 1$, \ przykład z~@prazewska],
+    [wszystkie wskaźniki dla danych z~literatury, nieokreślona $lambda^*$],
+    [wyniki zgodne z~obliczeniami ręcznymi],
+    [2], [$n(0) = 10$, $T = #[0,5]$, \ $Delta m$: 2, 3, puste pole, 1],
+    [krok ułamkowy z~przecinkiem, puste pole, część elementów sprawna do końca],
+    [wyniki zgodne z~obliczeniami ręcznymi, uwaga o~zaniżonej $E^* T$],
+    [3], [$n(0) = 0$], [liczność próby równa 0], [komunikat o~błędnej liczności próby],
+    [4], [$T = 0$], [krok czasu równy 0], [komunikat o~błędnym kroku czasu],
+    [5], [$Delta m(t_2) = #[1,5]$], [ułamkowa liczba uszkodzeń], [komunikat z~numerem wiersza, wyróżniony wiersz 2],
+    [6], [$n(0) = 3$, \ $Delta m$: 1, 2, 1], [suma uszkodzeń większa od $n(0)$], [komunikat o~przekroczeniu liczności próby],
+    table.hline(),
+  ),
+  caption: [Przypadki testowe],
+) <tab-przypadki>
+
+== Test 1: przykład z~literatury
+
+Do programu wpisano dane przykładu z~@prazewska (@fig-test-przyklad). Wskaźniki
+policzono ręcznie ze wzorów z~rozdziału #chapter(<sec-teoria>) w~postaci dokładnych ułamków
+(@tab-test-przyklad). Ostatnia kolumna mówi, czy wszystkie cztery wartości z~wiersza są
+równe (z~dokładnością do $10^(-12)$) wartościom z~pliku zapisanego przez program.
+
+#test-screens("test-przyklad", [Test 1 -- dane wpisane do programu i~wyznaczone wyniki])
+<fig-test-przyklad>
+
+#hand-check(test-example, [Test 1 -- wskaźniki policzone ręcznie i~ich zgodność z~programem])
+<tab-test-przyklad>
+
+Wartość oczekiwaną policzono ręcznie, przypisując uszkodzenia środkom przedziałów:
+#hand-mean-time(test-example)
+czyli $E^* T approx #indicator(test-example.ET)$. Program pokazał tę samą wartość (@fig-test-przyklad). W~chwili $t = 10$ nie ma już
+elementów sprawnych, więc intensywność $lambda^*$ jest nieokreślona -- program pokazuje
+w~tym miejscu znak „--”, tak jak oczekiwano. *Wynik testu: pozytywny.*
+
+== Test 2: krok ułamkowy, puste pole i~elementy sprawne do końca
+
+Krok czasu wpisano z~przecinkiem dziesiętnym ($T = #[0,5]$), a~pole uszkodzeń
+w~trzecim wierszu pozostawiono puste, co ma oznaczać brak uszkodzeń. Uszkodzeniu uległo
+tylko 6 z~10 elementów (@fig-test-krok).
+
+#test-screens("test-krok", [Test 2 -- dane wpisane do programu i~wyznaczone wyniki])
+<fig-test-krok>
+
+#hand-check(test-step, [Test 2 -- wskaźniki policzone ręcznie i~ich zgodność z~programem])
+
+Wartość oczekiwana policzona ręcznie:
+#hand-mean-time(test-step)
+czyli $E^* T approx #indicator(test-step.ET)$.
+Program przyjął przecinek dziesiętny i~puste pole (jako 0), wyznaczył chwile pomiarów
+0,5; 1; 1,5; 2 i~tę samą wartość $E^* T$, a~ponieważ 4 elementy przetrwały badanie,
+wyświetlił uwagę, że wartość jest zaniżona. *Wynik testu: pozytywny.*
+
+== Testy 3--6: błędne dane
+
+W~testach 3--6 wpisano dane, których nie da się przeliczyć. W~każdym z~nich program
+nie wyznaczył wyników, tylko wyświetlił komunikat opisujący błąd (@fig-test-bledy);
+w~teście 5 dodatkowo wskazał numer wiersza i~wyróżnił błędne pole na czerwono.
+*Wynik testów: pozytywny.*
+
+#figure(
+  grid(
+    columns: 2,
+    column-gutter: 5mm,
+    row-gutter: 3mm,
+    align: top,
+    ..(
+      ("test-blad-n0", [Test 3: $n(0) = 0$]),
+      ("test-blad-T", [Test 4: $T = 0$]),
+      ("test-blad-m", [Test 5: $Delta m(t_2) = #[1,5]$]),
+      ("test-blad-suma", [Test 6: $sum Delta m > n(0)$]),
+    ).map(((id, label)) => stack(
+      spacing: 2mm,
+      box(stroke: 0.5pt + gray, image("img/" + id + ".png", width: 100%)),
+      align(center, text(size: 0.9em, label)),
+    )),
+  ),
+  caption: [Testy 3--6 -- komunikaty programu dla błędnych danych],
+) <fig-test-bledy>
+
+== Podsumowanie testów
+
+Wszystkie sześć przypadków testowych dało oczekiwany wynik: dla poprawnych danych
+wskaźniki $F^*$, $R^*$, $f^*$, $lambda^*$ i~$E^* T$ są zgodne z~obliczeniami ręcznymi,
+a~błędne dane są odrzucane z~czytelnym komunikatem.
 
 #bibliography("bibliography.yml", title: "Literatura")
 
