@@ -310,14 +310,7 @@ wszystkie elementy uległy uszkodzeniu)].
 
 = Testowanie programu
 
-Program sprawdzono na dwa sposoby:
-+ porównaniem wyników dla przykładu z~literatury z~obliczeniami wykonanymi ręcznie
-  (punkt #chapter(<test-reczny>)),
-+ automatycznym testem całego programu w~przeglądarce (punkt #chapter(<test-e2e>)).
-
-== Porównanie z~obliczeniami ręcznymi <test-reczny>
-
-Dla przykładu z~@prazewska ($n(0) = #export.data.n0$, $T = #export.data.T$) wskaźniki
+Program przetestowano, porównując jego wyniki z~obliczeniami wykonanymi ręcznie. Dla przykładu z~@prazewska ($n(0) = #export.data.n0$, $T = #export.data.T$) wskaźniki
 policzono ręcznie ze wzorów z~rozdziału #chapter(<sec-teoria>), w~postaci dokładnych ułamków. Ostatnia
 kolumna mówi, czy wszystkie cztery wartości z~wiersza są równe (z~dokładnością do
 $10^(-12)$) wartościom zapisanym przez program w~pliku eksportu (@app-eksport).
@@ -385,17 +378,6 @@ Wartość oczekiwaną policzono ręcznie, przypisując uszkodzenia środkom prze
 }
 co daje $E^* T approx #indicator(export.ET)$ -- tyle samo, ile wyznaczył program.
 
-== Test całego programu <test-e2e>
-
-Skrypt `scripts/screenshots.ts` (biblioteka Playwright) uruchamia zbudowany plik HTML
-w~przeglądarce Chromium i~obsługuje go tak jak użytkownik: wczytuje przykład, klika
-*Oblicz*, zapisuje wyniki do pliku, zmienia dane i~wczytuje zapisany plik z~powrotem,
-sprawdzając, że formularz wrócił do zapisanych wartości. Na koniec wprowadza błędne
-dane ($n(0) = 30$ przy 35 uszkodzeniach) i~sprawdza pojawienie się komunikatu. Przy
-okazji powstają zrzuty ekranu z~rozdziału #chapter(<sec-instrukcja>) i~plik eksportu, z~którego pochodzą tabele
-w~rozdziale #chapter(<sec-wyniki>) i~w~punkcie #chapter(<test-reczny>) -- wszystkie wyniki w~sprawozdaniu pochodzą więc wprost
-z~działającego programu.
-
 #bibliography("bibliography.yml", title: "Literatura")
 
 // --- Załączniki ----------------------------------------------------------------
@@ -448,10 +430,6 @@ shadcn) oraz arkusz stylów `src/index.css`; są one dostępne w~repozytorium pr
 #code-file("src/components/indicator-charts.tsx", [Wykresy słupkowe wskaźników.])
 #code-file("src/components/scrollable-table.tsx", [Przewijana tabela.])
 #code-file("src/components/tex.tsx", [Wzory matematyczne (KaTeX).])
-
-== Test programu w~przeglądarce
-
-#code-file("scripts/screenshots.ts", [Test całego programu w~przeglądarce (punkt #chapter(<test-e2e>)), zrzuty ekranu i~plik eksportu.])
 
 = Plik eksportu <app-eksport>
 
