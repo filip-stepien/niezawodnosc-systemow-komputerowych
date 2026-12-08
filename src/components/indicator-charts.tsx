@@ -10,13 +10,34 @@ type ChartSpec = {
     key: IndicatorKey
     symbol: string
     name: string
+    description: string
 }
 
 const charts: ChartSpec[] = [
-    { key: 'unreliability', symbol: 'F^*(t)', name: 'zawodność' },
-    { key: 'reliability', symbol: 'R^*(t)', name: 'niezawodność' },
-    { key: 'density', symbol: 'f^*(t)', name: 'gęstość uszkodzeń' },
-    { key: 'hazardRate', symbol: '\\lambda^*(t)', name: 'intensywność uszkodzeń' },
+    {
+        key: 'unreliability',
+        symbol: 'F^*(t)',
+        name: 'zawodność',
+        description: 'Jaka część wszystkich sztuk jest już zepsuta.',
+    },
+    {
+        key: 'reliability',
+        symbol: 'R^*(t)',
+        name: 'niezawodność',
+        description: 'Jaka część wszystkich sztuk jeszcze działa.',
+    },
+    {
+        key: 'density',
+        symbol: 'f^*(t)',
+        name: 'gęstość uszkodzeń',
+        description: 'Jaka część wszystkich sztuk zepsuła się w danym przedziale czasu.',
+    },
+    {
+        key: 'hazardRate',
+        symbol: '\\lambda^*(t)',
+        name: 'intensywność uszkodzeń',
+        description: 'Jaka część sztuk, które jeszcze działały, zepsuła się w danym przedziale czasu.',
+    },
 ]
 
 const height = 180
@@ -66,8 +87,11 @@ function BarChart({ rows, spec }: { rows: Indicators[]; spec: ChartSpec }) {
 
     return (
         <figure className="flex flex-col gap-2">
-            <figcaption className="text-sm">
-                <Tex>{spec.symbol}</Tex> <span className="text-muted-foreground">- {spec.name}</span>
+            <figcaption className="flex flex-col gap-1 text-sm">
+                <span>
+                    <Tex>{spec.symbol}</Tex> <span className="text-muted-foreground">- {spec.name}</span>
+                </span>
+                <span className="text-muted-foreground">{spec.description}</span>
             </figcaption>
             <div ref={ref} className="relative" onMouseLeave={() => setHovered(undefined)}>
                 {width > 0 && (
